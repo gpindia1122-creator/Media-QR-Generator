@@ -15,6 +15,16 @@ import { QRCodeCanvas } from "qrcode.react";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
 
+// Helper: download a canvas element as PNG
+function downloadCanvas(canvas: HTMLCanvasElement, name: string) {
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = `neoqr-${name}-${Date.now()}.png`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
 const queryClient = new QueryClient();
 
 // ─── Theme System ────────────────────────────────────────────────────────────
@@ -71,11 +81,11 @@ function NeoQR() {
   const [mediaQrUrl, setMediaQrUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const mediaQrRef = useRef<HTMLDivElement>(null);
+  const mediaQrCanvasRef = useRef<HTMLCanvasElement>(null);
 
   // Text state
   const [textInput, setTextInput] = useState("");
-  const textQrRef = useRef<HTMLDivElement>(null);
+  const textQrCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const { toast } = useToast();
 
@@ -150,16 +160,6 @@ function NeoQR() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const downloadQR = (ref: React.RefObject<HTMLDivElement | null>, name: string) => {
-    const canvas = ref.current?.querySelector("canvas");
-    if (!canvas) return;
-    const a = document.createElement("a");
-    a.href = canvas.toDataURL("image/png");
-    a.download = `neoqr-${name}-${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  };
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
@@ -357,14 +357,13 @@ function NeoQR() {
                   {uploadStatus === "success" && mediaQrUrl && (
                     <div className="flex flex-col items-center w-full">
                       <div
-                        ref={mediaQrRef}
                         className="bg-white p-5 rounded-2xl mb-5 transition-transform hover:scale-105"
                         style={{ boxShadow: `0 0 30px ${primaryColor}30` }}
                       >
-                        <QRCodeCanvas value={mediaQrUrl} size={220} level="H" includeMargin={false} fgColor="#000" bgColor="#fff" />
+                        <QRCodeCanvas ref={mediaQrCanvasRef} value={mediaQrUrl} size={220} level="H" includeMargin={false} fgColor="#000" bgColor="#fff" />
                       </div>
                       <div className="flex gap-3 w-full max-w-xs mb-4">
-                        <Button className="flex-1" style={{ boxShadow: `0 0 15px ${primaryColor}40` }} onClick={() => downloadQR(mediaQrRef, "media")} data-testid="button-download-qr">
+                        <Button className="flex-1" style={{ boxShadow: `0 0 15px ${primaryColor}40` }} onClick={() => mediaQrCanvasRef.current && downloadCanvas(mediaQrCanvasRef.current, "media")} data-testid="button-download-qr">
                           <Download className="mr-2 h-4 w-4" /> Download
                         </Button>
                         <Button variant="outline" className="flex-1" onClick={resetMedia} data-testid="button-create-new">
@@ -430,11 +429,11 @@ function NeoQR() {
                 ) : (
                   <div className="flex flex-col items-center w-full flex-1 justify-center">
                     <div
-                      ref={textQrRef}
                       className="bg-white p-5 rounded-2xl mb-5 transition-transform hover:scale-105"
                       style={{ boxShadow: `0 0 30px ${primaryColor}30` }}
                     >
                       <QRCodeCanvas
+                        ref={textQrCanvasRef}
                         value={textInput}
                         size={220}
                         level="H"
@@ -446,7 +445,7 @@ function NeoQR() {
                     <Button
                       className="w-full max-w-xs"
                       style={{ boxShadow: `0 0 15px ${primaryColor}40` }}
-                      onClick={() => downloadQR(textQrRef, "text")}
+                      onClick={() => textQrCanvasRef.current && downloadCanvas(textQrCanvasRef.current, "text")}
                       data-testid="button-download-text-qr"
                     >
                       <Download className="mr-2 h-4 w-4" /> Download QR
