@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import {
   UploadCloud, QrCode, Download, RefreshCw, AlertCircle,
-  FileImage, FileVideo, Type, Image
+  FileImage, FileVideo, Type, Image, Link
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,7 @@ function applyTheme(h: number, s: number, l: number) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-type Tab = "media" | "text";
+type Tab = "media" | "link" | "text";
 type UploadStatus = "idle" | "uploading" | "success" | "error";
 
 function NeoQR() {
@@ -82,6 +82,10 @@ function NeoQR() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaQrCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Link state
+  const [linkInput, setLinkInput] = useState("");
+  const linkQrCanvasRef = useRef<HTMLCanvasElement>(null);
 
   // Text state
   const [textInput, setTextInput] = useState("");
@@ -217,6 +221,18 @@ function NeoQR() {
             )}
           >
             <Image size={16} /> Media QR
+          </button>
+          <button
+            onClick={() => setTab("link")}
+            data-testid="tab-link"
+            className={cn(
+              "flex items-center gap-2 px-6 py-2.5 rounded-lg font-medium text-sm transition-all duration-200",
+              tab === "link"
+                ? "bg-primary text-primary-foreground shadow-[0_0_12px_rgba(0,255,255,0.3)]"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Link size={16} /> Link QR
           </button>
           <button
             onClick={() => setTab("text")}
@@ -384,6 +400,79 @@ function NeoQR() {
           </div>
         )}
 
+        {/* ── Link Tab ── */}
+        {tab === "link" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            {/* Input Side */}
+            <Card className="border-border/50 bg-card/50 backdrop-blur-xl shadow-2xl flex flex-col">
+              <CardContent className="p-6 flex-1 flex flex-col">
+                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <span className="text-primary font-mono">01.</span> Enter URL
+                </h2>
+                <Textarea
+                  placeholder="https://example.com"
+                  className="flex-1 min-h-[240px] resize-none bg-secondary/30 border-border/50 focus:border-primary text-sm font-mono leading-relaxed"
+                  value={linkInput}
+                  onChange={e => setLinkInput(e.target.value)}
+                  data-testid="input-link"
+                />
+                {linkInput.length > 0 && (
+                  <div className="flex items-center justify-between mt-3">
+                    <span className="text-xs text-muted-foreground">{linkInput.length} characters</span>
+                    <Button size="sm" variant="ghost" className="text-xs" onClick={() => setLinkInput("")} data-testid="button-clear-link">Clear</Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* QR Side */}
+            <Card className="border-border/50 bg-card/50 backdrop-blur-xl shadow-2xl flex flex-col relative overflow-hidden">
+              <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
+              <CardContent className="p-6 flex-1 flex flex-col items-center justify-center relative z-10">
+                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 self-start">
+                  <span className="text-primary font-mono">02.</span> Your QR Code
+                </h2>
+
+                {!linkInput.trim() ? (
+                  <div className="flex flex-col items-center text-center flex-1 justify-center">
+                    <div className="h-20 w-20 rounded-2xl bg-secondary flex items-center justify-center text-muted-foreground/40 mb-4 border border-border/50">
+                      <Link size={38} />
+                    </div>
+                    <h3 className="text-base font-medium text-foreground mb-2">Paste a URL</h3>
+                    <p className="text-sm text-muted-foreground max-w-[220px]">Your QR code appears here the moment you paste a link.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center w-full flex-1 justify-center">
+                    <div
+                      className="bg-white p-5 rounded-2xl mb-5 transition-transform hover:scale-105"
+                      style={{ boxShadow: `0 0 30px ${primaryColor}30` }}
+                    >
+                      <QRCodeCanvas
+                        ref={linkQrCanvasRef}
+                        value={linkInput}
+                        size={220}
+                        level="H"
+                        includeMargin={false}
+                        fgColor="#000"
+                        bgColor="#fff"
+                      />
+                    </div>
+                    <Button
+                      className="w-full max-w-xs"
+                      style={{ boxShadow: `0 0 15px ${primaryColor}40` }}
+                      onClick={() => linkQrCanvasRef.current && downloadCanvas(linkQrCanvasRef.current, "link")}
+                      data-testid="button-download-link-qr"
+                    >
+                      <Download className="mr-2 h-4 w-4" /> Download QR
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         {/* ── Text Tab ── */}
         {tab === "text" && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -395,7 +484,7 @@ function NeoQR() {
                   <span className="text-primary font-mono">01.</span> Enter Text
                 </h2>
                 <Textarea
-                  placeholder="Type a URL, a message, a phone number — anything…"
+                  placeholder="A message, a phone number, any plain text…"
                   className="flex-1 min-h-[240px] resize-none bg-secondary/30 border-border/50 focus:border-primary text-sm font-mono leading-relaxed"
                   value={textInput}
                   onChange={e => setTextInput(e.target.value)}
