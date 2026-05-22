@@ -9,9 +9,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import {
   UploadCloud, QrCode, Download, RefreshCw, AlertCircle,
-  FileImage, FileVideo, Type, Image, Link
+  FileImage, FileVideo, Type, Image, Link, ScanLine,
+  Camera, CameraOff, UploadIcon, CheckCircle2, ExternalLink, XCircle
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
+import { Html5Qrcode } from "html5-qrcode";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
 
@@ -67,8 +69,232 @@ function applyTheme(h: number, s: number, l: number) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-type Tab = "media" | "link" | "text";
+type Tab = "media" | "link" | "text" | "scanner";
 type UploadStatus = "idle" | "uploading" | "success" | "error";
+
+// ─── Scanner Panel ────────────────────────────────────────────────────────────
+
+function ScannerPanel({ primaryColor }: { primaryColor: string }) {
+  const [cameraActive, setCameraActive] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scannerRef.current) {
+        scannerRef.current.stop().catch(() => {});
+        scannerRef.current = null;
+      }
+    };
+  }, []);
+
+  const startCamera = async () => {
+    setResult(null);
+    setError(null);
+    const scanner = new Html5Qrcode("neoqr-camera-view");
+    scannerRef.current = scanner;
+    try {
+      await scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 230, height: 230 } },
+        (text) => {
+          setResult(text);
+          stopCamera();
+        },
+        () => {}
+      );
+      setCameraActive(true);
+    } catch {
+      setError("Camera not available or permission was denied.");
+      scannerRef.current = null;
+    }
+  };
+
+  const stopCamera = () => {
+    if (scannerRef.current) {
+      scannerRef.current.stop().catch(() => {});
+      scannerRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setResult(null);
+    setError(null);
+    setScanning(true);
+    const tempId = `neoqr-file-scanner-${Date.now()}`;
+    const tempDiv = document.createElement("div");
+    tempDiv.id = tempId;
+    tempDiv.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+    document.body.appendChild(tempDiv);
+    const scanner = new Html5Qrcode(tempId);
+    try {
+      const text = await scanner.scanFile(file, true);
+      setResult(text);
+    } catch {
+      setError("No QR code or barcode found in this image. Try a clearer photo.");
+    } finally {
+      setScanning(false);
+      try { document.body.removeChild(tempDiv); } catch { /* ignore */ }
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const isUrl = (text: string) => /^https?:\/\//i.test(text.trim());
+  const resetScan = () => { setResult(null); setError(null); };
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      {/* Input Side */}
+      <Card className="border-border/50 bg-card/50 backdrop-blur-xl shadow-2xl flex flex-col">
+        <CardContent className="p-6 flex-1 flex flex-col gap-4">
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <span className="text-primary font-mono">01.</span> Scan a Code
+          </h2>
+
+          {/* Camera Section */}
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">Live Camera</p>
+            <div
+              id="neoqr-camera-view"
+              className={cn(
+                "w-full rounded-xl overflow-hidden transition-all duration-300 bg-secondary/30 border border-border/50",
+                cameraActive ? "min-h-[280px]" : "min-h-0 h-0 border-0"
+              )}
+            />
+            {!cameraActive ? (
+              <Button
+                className="w-full"
+                style={{ boxShadow: `0 0 14px ${primaryColor}40` }}
+                onClick={startCamera}
+              >
+                <Camera className="mr-2 h-4 w-4" /> Start Camera
+              </Button>
+            ) : (
+              <Button variant="outline" className="w-full" onClick={stopCamera}>
+                <CameraOff className="mr-2 h-4 w-4" /> Stop Camera
+              </Button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 text-muted-foreground/40">
+            <div className="flex-1 h-px bg-border/50" />
+            <span className="text-xs">or</span>
+            <div className="flex-1 h-px bg-border/50" />
+          </div>
+
+          {/* Upload Section */}
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">Upload Image</p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileUpload}
+              data-testid="input-scan-file"
+            />
+            <Button
+              variant="outline"
+              className="w-full"
+              disabled={scanning}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {scanning ? (
+                <><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Scanning…</>
+              ) : (
+                <><UploadIcon className="mr-2 h-4 w-4" /> Upload QR / Barcode Image</>
+              )}
+            </Button>
+            <p className="text-xs text-muted-foreground text-center">
+              Supports QR codes, barcodes, Data Matrix, and more
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Result Side */}
+      <Card className="border-border/50 bg-card/50 backdrop-blur-xl shadow-2xl flex flex-col relative overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
+        <CardContent className="p-6 flex-1 flex flex-col relative z-10">
+          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <span className="text-primary font-mono">02.</span> Result
+          </h2>
+
+          <div className="flex-1 flex flex-col items-center justify-center">
+            {!result && !error && (
+              <div className="flex flex-col items-center text-center">
+                <div className="h-20 w-20 rounded-2xl bg-secondary flex items-center justify-center text-muted-foreground/40 mb-4 border border-border/50">
+                  <ScanLine size={38} />
+                </div>
+                <h3 className="text-base font-medium text-foreground mb-2">Waiting for scan</h3>
+                <p className="text-sm text-muted-foreground max-w-[220px]">
+                  Use your camera or upload an image to decode any QR code or barcode.
+                </p>
+              </div>
+            )}
+
+            {error && (
+              <div className="flex flex-col items-center text-center w-full gap-4">
+                <div className="h-16 w-16 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
+                  <XCircle size={36} />
+                </div>
+                <p className="text-sm text-muted-foreground max-w-[260px]">{error}</p>
+                <Button variant="outline" size="sm" onClick={resetScan}>
+                  <RefreshCw className="mr-2 h-4 w-4" /> Try Again
+                </Button>
+              </div>
+            )}
+
+            {result && (
+              <div className="w-full flex flex-col gap-4">
+                <div className="flex items-center gap-2 text-primary">
+                  <CheckCircle2 size={20} />
+                  <span className="text-sm font-semibold">Code decoded!</span>
+                </div>
+                <div
+                  className="w-full rounded-xl border border-primary/30 bg-secondary/40 p-4 break-all"
+                  style={{ boxShadow: `0 0 18px ${primaryColor}15` }}
+                >
+                  <p className="text-sm font-mono text-foreground leading-relaxed">{result}</p>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {isUrl(result) && (
+                    <Button
+                      className="w-full"
+                      style={{ boxShadow: `0 0 14px ${primaryColor}40` }}
+                      onClick={() => window.open(result, "_blank", "noopener,noreferrer")}
+                    >
+                      <ExternalLink className="mr-2 h-4 w-4" /> Open Link
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => { navigator.clipboard?.writeText(result); }}
+                  >
+                    Copy Text
+                  </Button>
+                  <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={resetScan}>
+                    <RefreshCw className="mr-2 h-4 w-4" /> Scan Again
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Main Component ───────────────────────────────────────────────────────────
 
 function NeoQR() {
   const [activeThemeId, setActiveThemeId] = useState<ThemeId>("cyan");
@@ -246,6 +472,18 @@ function NeoQR() {
           >
             <Type size={16} /> Text QR
           </button>
+          <button
+            onClick={() => setTab("scanner")}
+            data-testid="tab-scanner"
+            className={cn(
+              "flex items-center gap-2 px-6 py-2.5 rounded-lg font-medium text-sm transition-all duration-200",
+              tab === "scanner"
+                ? "bg-primary text-primary-foreground shadow-[0_0_12px_rgba(0,255,255,0.3)]"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <ScanLine size={16} /> Scanner
+          </button>
         </div>
 
         {/* ── Media Tab ── */}
@@ -376,7 +614,7 @@ function NeoQR() {
                         className="bg-white p-5 rounded-2xl mb-5 transition-transform hover:scale-105"
                         style={{ boxShadow: `0 0 30px ${primaryColor}30` }}
                       >
-                        <QRCodeCanvas ref={mediaQrCanvasRef} value={mediaQrUrl} size={220} level="H" includeMargin={false} fgColor="#000" bgColor="#fff" />
+                        <QRCodeCanvas ref={mediaQrCanvasRef} value={mediaQrUrl} size={220} level="H" includeMargin={true} marginSize={4} fgColor="#000" bgColor="#fff" />
                       </div>
                       <div className="flex gap-3 w-full max-w-xs mb-4">
                         <Button className="flex-1" style={{ boxShadow: `0 0 15px ${primaryColor}40` }} onClick={() => mediaQrCanvasRef.current && downloadCanvas(mediaQrCanvasRef.current, "media")} data-testid="button-download-qr">
@@ -453,7 +691,8 @@ function NeoQR() {
                         value={linkInput}
                         size={220}
                         level="H"
-                        includeMargin={false}
+                        includeMargin={true}
+                        marginSize={4}
                         fgColor="#000"
                         bgColor="#fff"
                       />
@@ -526,7 +765,8 @@ function NeoQR() {
                         value={textInput}
                         size={220}
                         level="H"
-                        includeMargin={false}
+                        includeMargin={true}
+                        marginSize={4}
                         fgColor="#000"
                         bgColor="#fff"
                       />
@@ -545,6 +785,9 @@ function NeoQR() {
             </Card>
           </div>
         )}
+
+        {/* ── Scanner Tab ── */}
+        {tab === "scanner" && <ScannerPanel primaryColor={primaryColor} />}
 
         {/* Footer */}
         <p className="text-center text-xs text-muted-foreground mt-8 opacity-60 tracking-wider uppercase">
