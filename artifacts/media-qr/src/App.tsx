@@ -11,12 +11,13 @@ import {
   UploadCloud, QrCode, Download, RefreshCw, AlertCircle,
   FileImage, FileVideo, Type, Image, Link, ScanLine,
   Camera, CameraOff, UploadIcon, CheckCircle2, ExternalLink, XCircle,
-  Sun, Moon, Lock, LockOpen, ShieldCheck
+  Sun, Moon, Lock, LockOpen, ShieldCheck, Layers
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { Html5Qrcode } from "html5-qrcode";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
+import { OtherQR } from "./OtherQR";
 
 // Helper: download a canvas element as PNG
 function downloadCanvas(canvas: HTMLCanvasElement, name: string) {
@@ -95,7 +96,7 @@ function applyTheme(h: number, s: number, l: number, dark = true) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-type Tab = "media" | "link" | "text" | "scanner";
+type Tab = "media" | "link" | "text" | "scanner" | "other";
 type UploadStatus = "idle" | "uploading" | "success" | "error";
 
 // ─── Scanner Panel ────────────────────────────────────────────────────────────
@@ -588,6 +589,18 @@ function NeoQR() {
           >
             <ScanLine size={16} /> Scanner
           </button>
+          <button
+            onClick={() => setTab("other")}
+            data-testid="tab-other"
+            className={cn(
+              "flex items-center gap-2 px-6 py-2.5 rounded-lg font-medium text-sm transition-all duration-200",
+              tab === "other"
+                ? "bg-primary text-primary-foreground shadow-[0_0_12px_rgba(0,255,255,0.3)]"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Layers size={16} /> Other QR
+          </button>
         </div>
 
         {/* ── Media Tab ── */}
@@ -1016,6 +1029,9 @@ function NeoQR() {
 
         {/* ── Scanner Tab ── */}
         {tab === "scanner" && <ScannerPanel primaryColor={primaryColor} />}
+
+        {/* ── Other Unique QR Tab ── */}
+        {tab === "other" && <OtherQR primaryColor={primaryColor} />}
 
         {/* Footer */}
         <p className="text-center text-xs text-muted-foreground mt-8 opacity-60 tracking-wider uppercase">
