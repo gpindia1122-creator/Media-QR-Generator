@@ -10,7 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   UploadCloud, QrCode, Download, RefreshCw, AlertCircle,
   FileImage, FileVideo, Type, Image, Link, ScanLine,
-  Camera, CameraOff, UploadIcon, CheckCircle2, ExternalLink, XCircle
+  Camera, CameraOff, UploadIcon, CheckCircle2, ExternalLink, XCircle,
+  Sun, Moon, Lock, LockOpen, ShieldCheck
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { Html5Qrcode } from "html5-qrcode";
@@ -43,28 +44,53 @@ const THEMES = [
 
 type ThemeId = typeof THEMES[number]["id"];
 
-function applyTheme(h: number, s: number, l: number) {
+function applyTheme(h: number, s: number, l: number, dark = true) {
   const r = document.documentElement;
   const set = (k: string, v: string) => r.style.setProperty(k, v);
-  set("--primary",           `${h} ${s}% ${l}%`);
-  set("--primary-foreground",`220 50% 5%`);
-  set("--secondary",         `${h} 80% 15%`);
-  set("--secondary-foreground", `${h} 80% 90%`);
-  set("--muted",             `${h} 60% 10%`);
-  set("--muted-foreground",  `${h} 40% 60%`);
-  set("--accent",            `${h} 80% 20%`);
-  set("--accent-foreground", `${h} 80% 90%`);
-  set("--border",            `${h} 80% 22%`);
-  set("--card-border",       `${h} 80% 28%`);
-  set("--input",             `${h} 80% 22%`);
-  set("--ring",              `${h} ${s}% ${l}%`);
-  set("--sidebar-primary",   `${h} ${s}% ${l}%`);
-  set("--sidebar-accent",    `${h} 80% 15%`);
-  set("--sidebar-border",    `${h} 80% 22%`);
-  set("--sidebar-ring",      `${h} ${s}% ${l}%`);
-  set("--popover-border",    `${h} 80% 22%`);
-  set("--foreground",        `${h} 80% 90%`);
-  set("--card-foreground",   `${h} 80% 90%`);
+  if (dark) {
+    r.classList.add("dark"); r.classList.remove("light");
+    set("--background",          `${h} 95% 5%`);
+    set("--card",                `${h} 85% 8%`);
+    set("--popover",             `${h} 85% 8%`);
+    set("--primary",             `${h} ${s}% ${l}%`);
+    set("--primary-foreground",  `220 50% 5%`);
+    set("--secondary",           `${h} 80% 15%`);
+    set("--secondary-foreground",`${h} 80% 90%`);
+    set("--muted",               `${h} 60% 10%`);
+    set("--muted-foreground",    `${h} 40% 60%`);
+    set("--accent",              `${h} 80% 20%`);
+    set("--accent-foreground",   `${h} 80% 90%`);
+    set("--border",              `${h} 80% 22%`);
+    set("--input",               `${h} 80% 22%`);
+    set("--ring",                `${h} ${s}% ${l}%`);
+    set("--foreground",          `${h} 80% 90%`);
+    set("--card-foreground",     `${h} 80% 90%`);
+    set("--popover-foreground",  `${h} 80% 90%`);
+    set("--destructive",         `0 72% 51%`);
+    set("--destructive-foreground", `0 0% 100%`);
+  } else {
+    r.classList.remove("dark"); r.classList.add("light");
+    const pl = Math.max(l - 15, 30);
+    set("--background",          `${h} 25% 96%`);
+    set("--card",                `0 0% 100%`);
+    set("--popover",             `0 0% 100%`);
+    set("--primary",             `${h} ${s}% ${pl}%`);
+    set("--primary-foreground",  `0 0% 100%`);
+    set("--secondary",           `${h} 30% 91%`);
+    set("--secondary-foreground",`${h} 50% 18%`);
+    set("--muted",               `${h} 20% 92%`);
+    set("--muted-foreground",    `${h} 15% 44%`);
+    set("--accent",              `${h} 30% 89%`);
+    set("--accent-foreground",   `${h} 50% 18%`);
+    set("--border",              `${h} 20% 80%`);
+    set("--input",               `${h} 20% 84%`);
+    set("--ring",                `${h} ${s}% ${pl}%`);
+    set("--foreground",          `${h} 30% 8%`);
+    set("--card-foreground",     `${h} 30% 8%`);
+    set("--popover-foreground",  `${h} 30% 8%`);
+    set("--destructive",         `0 72% 50%`);
+    set("--destructive-foreground", `0 0% 100%`);
+  }
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -312,23 +338,47 @@ function NeoQR() {
   // Link state
   const [linkInput, setLinkInput] = useState("");
   const linkQrCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [linkProtected, setLinkProtected] = useState(false);
+  const [linkPassword, setLinkPassword] = useState("");
+  const [linkProtectedUrl, setLinkProtectedUrl] = useState<string | null>(null);
+  const [linkProtecting, setLinkProtecting] = useState(false);
 
   // Text state
   const [textInput, setTextInput] = useState("");
   const textQrCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [textProtected, setTextProtected] = useState(false);
+  const [textPassword, setTextPassword] = useState("");
+  const [textProtectedUrl, setTextProtectedUrl] = useState<string | null>(null);
+  const [textProtecting, setTextProtecting] = useState(false);
+
+  // Media password state
+  const [mediaProtected, setMediaProtected] = useState(false);
+  const [mediaPassword, setMediaPassword] = useState("");
+
+  // Dark mode
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try { return localStorage.getItem("neoqr-dark") !== "false"; } catch { return true; }
+  });
 
   const { toast } = useToast();
 
   useEffect(() => {
-    document.documentElement.classList.add("dark");
     const t = THEMES.find(t => t.id === "cyan")!;
-    applyTheme(t.h, t.s, t.l);
+    applyTheme(t.h, t.s, t.l, isDark);
   }, []);
 
   const handleThemeChange = (themeId: ThemeId) => {
     setActiveThemeId(themeId);
     const t = THEMES.find(t => t.id === themeId)!;
-    applyTheme(t.h, t.s, t.l);
+    applyTheme(t.h, t.s, t.l, isDark);
+  };
+
+  const toggleDark = () => {
+    const next = !isDark;
+    setIsDark(next);
+    try { localStorage.setItem("neoqr-dark", String(next)); } catch { /* ignore */ }
+    const t = THEMES.find(t => t.id === activeThemeId)!;
+    applyTheme(t.h, t.s, t.l, next);
   };
 
   const activeTheme = THEMES.find(t => t.id === activeThemeId)!;
@@ -361,6 +411,17 @@ function NeoQR() {
     if (f) processFile(f);
   };
 
+  const createProtectedQr = async (content: string, contentType: "url" | "text", password: string) => {
+    const res = await fetch("/api/protected", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content, contentType, password }),
+    });
+    if (!res.ok) throw new Error("Failed to create protected QR");
+    const d = await res.json();
+    return d.url as string;
+  };
+
   const handleGenerate = async () => {
     if (!file) return;
     setUploadStatus("uploading");
@@ -371,13 +432,47 @@ function NeoQR() {
       if (!res.ok) throw new Error(`Upload failed (${res.status})`);
       const data = await res.json();
       if (!data.url) throw new Error("No URL returned");
-      setMediaQrUrl(data.url);
+      let finalUrl = data.url;
+      if (mediaProtected && mediaPassword.trim()) {
+        finalUrl = await createProtectedQr(data.url, "url", mediaPassword);
+        toast({ title: "Protected QR Ready", description: "Password protection is active." });
+      } else {
+        toast({ title: "QR Ready", description: "Your media QR code is ready to share." });
+      }
+      setMediaQrUrl(finalUrl);
       setUploadStatus("success");
-      toast({ title: "QR Ready", description: "Your media QR code is ready to share." });
     } catch (err) {
       setUploadStatus("error");
       setErrorMsg(err instanceof Error ? err.message : "Unknown error");
       toast({ variant: "destructive", title: "Upload Failed", description: "Could not upload your file." });
+    }
+  };
+
+  const handleCreateLinkProtectedQr = async () => {
+    if (!linkInput.trim() || !linkPassword.trim()) return;
+    setLinkProtecting(true);
+    try {
+      const url = await createProtectedQr(linkInput.trim(), "url", linkPassword);
+      setLinkProtectedUrl(url);
+      toast({ title: "Protected QR Ready", description: "Password protection is active." });
+    } catch {
+      toast({ variant: "destructive", title: "Error", description: "Could not create protected QR." });
+    } finally {
+      setLinkProtecting(false);
+    }
+  };
+
+  const handleCreateTextProtectedQr = async () => {
+    if (!textInput.trim() || !textPassword.trim()) return;
+    setTextProtecting(true);
+    try {
+      const url = await createProtectedQr(textInput.trim(), "text", textPassword);
+      setTextProtectedUrl(url);
+      toast({ title: "Protected QR Ready", description: "Password protection is active." });
+    } catch {
+      toast({ variant: "destructive", title: "Error", description: "Could not create protected QR." });
+    } finally {
+      setTextProtecting(false);
     }
   };
 
@@ -414,8 +509,8 @@ function NeoQR() {
             Generate QR codes from media files or any text — instantly.
           </p>
 
-          {/* ── Theme Picker ── */}
-          <div className="flex items-center justify-center gap-2 mt-5" data-testid="theme-picker">
+          {/* ── Theme Picker + Dark Mode ── */}
+          <div className="flex items-center justify-center gap-3 mt-5 flex-wrap" data-testid="theme-picker">
             {THEMES.map(theme => (
               <button
                 key={theme.id}
@@ -431,6 +526,15 @@ function NeoQR() {
                 style={{ background: theme.bg }}
               />
             ))}
+            <div className="w-px h-6 bg-border/60" />
+            <button
+              onClick={toggleDark}
+              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              data-testid="toggle-dark"
+              className="w-9 h-9 rounded-full border border-border/60 bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/50 transition-all duration-200 hover:scale-110"
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
           </div>
         </div>
 
@@ -566,16 +670,42 @@ function NeoQR() {
                         <QrCode size={40} />
                       </div>
                       <h3 className="text-lg font-medium text-foreground mb-2">Ready to generate</h3>
-                      <p className="text-muted-foreground mb-6 text-sm">Upload a file first, then tap the button below.</p>
+                      <p className="text-muted-foreground mb-4 text-sm">Upload a file first, then tap the button below.</p>
+
+                      {/* Password Protection toggle */}
+                      <div className="w-full mb-4 border border-border/50 rounded-xl p-3 bg-secondary/20">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            {mediaProtected ? <Lock size={14} className="text-primary" /> : <LockOpen size={14} className="text-muted-foreground" />}
+                            <span className="text-sm font-medium">Password Protect</span>
+                          </div>
+                          <button
+                            onClick={() => { setMediaProtected(p => !p); setMediaPassword(""); }}
+                            className={cn("relative w-10 h-5 rounded-full transition-all duration-200", mediaProtected ? "bg-primary" : "bg-border/60")}
+                          >
+                            <span className={cn("absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200", mediaProtected ? "left-5" : "left-0.5")} />
+                          </button>
+                        </div>
+                        {mediaProtected && (
+                          <input
+                            type="password"
+                            placeholder="Set a password…"
+                            className="mt-3 w-full bg-secondary/50 border border-border/60 rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary transition-colors"
+                            value={mediaPassword}
+                            onChange={e => setMediaPassword(e.target.value)}
+                          />
+                        )}
+                      </div>
+
                       <Button
                         size="lg"
                         className="w-full"
                         style={{ boxShadow: `0 0 18px ${primaryColor}40` }}
-                        disabled={!file}
+                        disabled={!file || (mediaProtected && !mediaPassword.trim())}
                         onClick={handleGenerate}
                         data-testid="button-generate-qr"
                       >
-                        Generate QR Code
+                        {mediaProtected ? <><Lock className="mr-2 h-4 w-4" /> Generate Protected QR</> : "Generate QR Code"}
                       </Button>
                     </div>
                   )}
@@ -650,17 +780,53 @@ function NeoQR() {
                 </h2>
                 <Textarea
                   placeholder="https://example.com"
-                  className="flex-1 min-h-[240px] resize-none bg-secondary/30 border-border/50 focus:border-primary text-sm font-mono leading-relaxed"
+                  className="flex-1 min-h-[180px] resize-none bg-secondary/30 border-border/50 focus:border-primary text-sm font-mono leading-relaxed"
                   value={linkInput}
-                  onChange={e => setLinkInput(e.target.value)}
+                  onChange={e => { setLinkInput(e.target.value); setLinkProtectedUrl(null); }}
                   data-testid="input-link"
                 />
                 {linkInput.length > 0 && (
-                  <div className="flex items-center justify-between mt-3">
-                    <span className="text-xs text-muted-foreground">{linkInput.length} characters</span>
-                    <Button size="sm" variant="ghost" className="text-xs" onClick={() => setLinkInput("")} data-testid="button-clear-link">Clear</Button>
+                  <div className="flex items-center justify-between mt-2">
+                    <span className="text-xs text-muted-foreground">{linkInput.length} chars</span>
+                    <Button size="sm" variant="ghost" className="text-xs" onClick={() => { setLinkInput(""); setLinkProtectedUrl(null); }} data-testid="button-clear-link">Clear</Button>
                   </div>
                 )}
+
+                {/* Password Protection */}
+                <div className="mt-3 border border-border/50 rounded-xl p-3 bg-secondary/20">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      {linkProtected ? <Lock size={13} className="text-primary" /> : <LockOpen size={13} className="text-muted-foreground" />}
+                      <span className="text-sm font-medium">Password Protect</span>
+                    </div>
+                    <button
+                      onClick={() => { setLinkProtected(p => !p); setLinkPassword(""); setLinkProtectedUrl(null); }}
+                      className={cn("relative w-10 h-5 rounded-full transition-all duration-200", linkProtected ? "bg-primary" : "bg-border/60")}
+                    >
+                      <span className={cn("absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200", linkProtected ? "left-5" : "left-0.5")} />
+                    </button>
+                  </div>
+                  {linkProtected && (
+                    <div className="mt-3 flex flex-col gap-2">
+                      <input
+                        type="password"
+                        placeholder="Set a password…"
+                        className="w-full bg-secondary/50 border border-border/60 rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary transition-colors"
+                        value={linkPassword}
+                        onChange={e => { setLinkPassword(e.target.value); setLinkProtectedUrl(null); }}
+                      />
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        disabled={!linkInput.trim() || !linkPassword.trim() || linkProtecting}
+                        onClick={handleCreateLinkProtectedQr}
+                        style={{ boxShadow: `0 0 12px ${primaryColor}35` }}
+                      >
+                        {linkProtecting ? <><RefreshCw className="mr-2 h-3 w-3 animate-spin" /> Creating…</> : <><ShieldCheck className="mr-2 h-3 w-3" /> Create Protected QR</>}
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
 
@@ -680,15 +846,28 @@ function NeoQR() {
                     <h3 className="text-base font-medium text-foreground mb-2">Paste a URL</h3>
                     <p className="text-sm text-muted-foreground max-w-[220px]">Your QR code appears here the moment you paste a link.</p>
                   </div>
+                ) : linkProtected && !linkProtectedUrl ? (
+                  <div className="flex flex-col items-center text-center flex-1 justify-center">
+                    <div className="h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-4 border border-primary/25">
+                      <Lock size={38} />
+                    </div>
+                    <h3 className="text-base font-medium text-foreground mb-2">Enter password &amp; generate</h3>
+                    <p className="text-sm text-muted-foreground max-w-[220px]">Set a password on the left and click "Create Protected QR".</p>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center w-full flex-1 justify-center">
+                    {linkProtected && linkProtectedUrl && (
+                      <div className="flex items-center gap-1.5 text-primary text-xs font-semibold mb-3 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full">
+                        <Lock size={11} /> Password Protected
+                      </div>
+                    )}
                     <div
                       className="bg-white p-5 rounded-2xl mb-5 transition-transform hover:scale-105"
                       style={{ boxShadow: `0 0 30px ${primaryColor}30` }}
                     >
                       <QRCodeCanvas
                         ref={linkQrCanvasRef}
-                        value={linkInput}
+                        value={linkProtected && linkProtectedUrl ? linkProtectedUrl : linkInput}
                         size={220}
                         level="H"
                         includeMargin={true}
@@ -724,17 +903,53 @@ function NeoQR() {
                 </h2>
                 <Textarea
                   placeholder="A message, a phone number, any plain text…"
-                  className="flex-1 min-h-[240px] resize-none bg-secondary/30 border-border/50 focus:border-primary text-sm font-mono leading-relaxed"
+                  className="flex-1 min-h-[180px] resize-none bg-secondary/30 border-border/50 focus:border-primary text-sm font-mono leading-relaxed"
                   value={textInput}
-                  onChange={e => setTextInput(e.target.value)}
+                  onChange={e => { setTextInput(e.target.value); setTextProtectedUrl(null); }}
                   data-testid="input-text"
                 />
                 {textInput.length > 0 && (
-                  <div className="flex items-center justify-between mt-3">
-                    <span className="text-xs text-muted-foreground">{textInput.length} characters</span>
-                    <Button size="sm" variant="ghost" className="text-xs" onClick={() => setTextInput("")} data-testid="button-clear-text">Clear</Button>
+                  <div className="flex items-center justify-between mt-2">
+                    <span className="text-xs text-muted-foreground">{textInput.length} chars</span>
+                    <Button size="sm" variant="ghost" className="text-xs" onClick={() => { setTextInput(""); setTextProtectedUrl(null); }} data-testid="button-clear-text">Clear</Button>
                   </div>
                 )}
+
+                {/* Password Protection */}
+                <div className="mt-3 border border-border/50 rounded-xl p-3 bg-secondary/20">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      {textProtected ? <Lock size={13} className="text-primary" /> : <LockOpen size={13} className="text-muted-foreground" />}
+                      <span className="text-sm font-medium">Password Protect</span>
+                    </div>
+                    <button
+                      onClick={() => { setTextProtected(p => !p); setTextPassword(""); setTextProtectedUrl(null); }}
+                      className={cn("relative w-10 h-5 rounded-full transition-all duration-200", textProtected ? "bg-primary" : "bg-border/60")}
+                    >
+                      <span className={cn("absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200", textProtected ? "left-5" : "left-0.5")} />
+                    </button>
+                  </div>
+                  {textProtected && (
+                    <div className="mt-3 flex flex-col gap-2">
+                      <input
+                        type="password"
+                        placeholder="Set a password…"
+                        className="w-full bg-secondary/50 border border-border/60 rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary transition-colors"
+                        value={textPassword}
+                        onChange={e => { setTextPassword(e.target.value); setTextProtectedUrl(null); }}
+                      />
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        disabled={!textInput.trim() || !textPassword.trim() || textProtecting}
+                        onClick={handleCreateTextProtectedQr}
+                        style={{ boxShadow: `0 0 12px ${primaryColor}35` }}
+                      >
+                        {textProtecting ? <><RefreshCw className="mr-2 h-3 w-3 animate-spin" /> Creating…</> : <><ShieldCheck className="mr-2 h-3 w-3" /> Create Protected QR</>}
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
 
@@ -754,15 +969,28 @@ function NeoQR() {
                     <h3 className="text-base font-medium text-foreground mb-2">Start typing</h3>
                     <p className="text-sm text-muted-foreground max-w-[220px]">Your QR code appears here in real time as you type.</p>
                   </div>
+                ) : textProtected && !textProtectedUrl ? (
+                  <div className="flex flex-col items-center text-center flex-1 justify-center">
+                    <div className="h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-4 border border-primary/25">
+                      <Lock size={38} />
+                    </div>
+                    <h3 className="text-base font-medium text-foreground mb-2">Enter password &amp; generate</h3>
+                    <p className="text-sm text-muted-foreground max-w-[220px]">Set a password on the left and click "Create Protected QR".</p>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center w-full flex-1 justify-center">
+                    {textProtected && textProtectedUrl && (
+                      <div className="flex items-center gap-1.5 text-primary text-xs font-semibold mb-3 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full">
+                        <Lock size={11} /> Password Protected
+                      </div>
+                    )}
                     <div
                       className="bg-white p-5 rounded-2xl mb-5 transition-transform hover:scale-105"
                       style={{ boxShadow: `0 0 30px ${primaryColor}30` }}
                     >
                       <QRCodeCanvas
                         ref={textQrCanvasRef}
-                        value={textInput}
+                        value={textProtected && textProtectedUrl ? textProtectedUrl : textInput}
                         size={220}
                         level="H"
                         includeMargin={true}

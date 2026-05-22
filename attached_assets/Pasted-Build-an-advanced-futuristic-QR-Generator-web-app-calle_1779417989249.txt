@@ -1,0 +1,119 @@
+Build an advanced futuristic QR Generator web app called "UQR" with a premium cyberpunk neon UI.
+
+The app already has:
+
+* Basic QR generation
+* Photo/video upload
+* Cloudinary upload support
+* QR download
+
+Now ADD a separate tab/section called:
+
+"Other Unique QR"
+
+Inside this single tab, include ALL these advanced features:
+
+1. Fake Hacker QR
+
+* When scanned, show a hacker-style loading animation
+* "ACCESS GRANTED" effect
+* Matrix/cyberpunk visuals before opening content
+
+2. Music QR
+
+* Generate QR for songs/music/audio
+* Auto-play supported content after scan
+
+3. Secret Gallery QR
+
+* Multiple photos inside one QR
+* Gallery/slideshow view after scanning
+
+4. Self-Destruct QR
+
+* QR expires after:
+
+  * one scan
+  * custom hours
+  * custom date/time
+
+5. Scan Counter
+
+* Show total scans
+* Animated live counter
+* Track popularity
+
+6. Live Location QR
+
+* Generate QR for current live GPS location
+* Google Maps opening support
+
+7. AI QR Design Generator
+
+* Auto-generate stylish QR themes:
+
+  * Neon
+  * RGB
+  * Matrix
+  * Gaming
+  * Cyberpunk
+  * Anime
+* Animated QR borders/effects
+
+8. WiFi QR
+
+* Auto-connect WiFi QR
+* Fields:
+
+  * WiFi name
+  * Password
+  * Security type
+
+9. PDF / Notes QR
+
+* Upload PDF or notes
+* Generate downloadable QR
+
+10. Video Preview QR
+
+* Before full video opens:
+
+  * cinematic preview popup
+  * thumbnail animation
+  * futuristic loading effect
+
+11. Ghost QR Mode
+
+* Secret hidden QR mode
+* Timed unlock
+* Hidden content reveal
+* Disappearing QR effect
+* Black neon hacker aesthetics
+
+UI Requirements:
+
+* Fully responsive mobile + desktop
+* Glassmorphism
+* Neon cyan + blue theme
+* Smooth animations
+* Futuristic buttons
+* Sidebar/tab navigation
+* Premium startup-level feel
+
+Technical Requirements:
+
+* Use HTML, CSS, JavaScript
+* Use QRCode.js
+* Use Cloudinary for uploads
+* Add localStorage support
+* Add smooth transitions
+* Clean modular code
+
+Extra:
+
+* Add sound effects toggle
+* Add dark/light mode
+* Add loading animations
+* Add futuristic startup splash screen
+
+Make the app look like a real premium AI startup product, not a beginner project.
